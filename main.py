@@ -64,8 +64,8 @@ def get_rates(song: str) -> SongInfoResponse:
     graph_rank = cache.get_graph_rank_of(song)
     elo_rank = cache.get_elo_rank_of(song)
     elo_score = cache.elo_ranking.scores[song]
-    nb_upvotes = cache.rates.get_number_of_upvotes(song_id)
-    nb_downvotes = cache.rates.get_number_of_downvotes(song_id)
+    nb_upvotes = cache.rates[song_id].nb_ancestors
+    nb_downvotes = cache.rates[song_id].nb_descendants
     certitude = get_certitude(nb_upvotes + nb_downvotes, len(cache.rates))
     res = SongInfoResponse(graph_rank=graph_rank, elo_rank=elo_rank, elo_score=elo_score, nb_upvotes=nb_upvotes, nb_downvotes=nb_downvotes, certitude=certitude)
     return res

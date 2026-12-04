@@ -29,6 +29,9 @@ class Cache:
 
 class SongRateCache(Cache):
     def _set_rate(self, new_rates: Graph):
+        new_rates.map_deepness()
+        new_rates.map_ancestors()
+        new_rates.map_descendants()
         scores = new_rates.sort_graph()
         self.rates = sort_dict_by_score(scores)
 
