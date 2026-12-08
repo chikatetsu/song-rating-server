@@ -4,8 +4,8 @@ class MusicNode:
         self.better_songs: set[int] = set()
         self.worse_songs: set[int] = set()
         self.deepness: int = 0
-        self.nb_ancestors: int = 0
-        self.nb_descendants: int = 0
+        self.nb_upvotes: int = 0
+        self.nb_downvotes: int = 0
 
 
 class Graph:
@@ -44,7 +44,15 @@ class Graph:
             self._adjacency_list[song1].better_songs.remove(song2)
 
     def remove_node(self, song_id: int):
-        self._adjacency_list.pop(song_id)
+        node = self._adjacency_list.pop(song_id, None)
+        if node is None:
+            return
+        for other_id in node.better_songs:
+            if other_id in self._adjacency_list:
+                self._adjacency_list[other_id].worse_songs.discard(song_id)
+        for other_id in node.worse_songs:
+            if other_id in self._adjacency_list:
+                self._adjacency_list[other_id].better_songs.discard(song_id)
 
     def __len__(self):
         return len(self._adjacency_list)
@@ -117,8 +125,8 @@ class Graph:
         max_upvotes = 0
         max_downvotes = 0
         for song_id, song in self._adjacency_list.items():
-            current_upvotes = song.nb_ancestors
-            current_downvotes = song.nb_descendants
+            current_upvotes = song.nb_upvotes
+            current_downvotes = song.nb_downvotes
             votes[song_id] = (current_upvotes, current_downvotes)
             max_upvotes = max(current_upvotes, max_upvotes)
             max_downvotes = max(current_downvotes, max_downvotes)
@@ -133,7 +141,7 @@ class Graph:
 
         return rates
 
-    def map_deepness(self):
+    def get_deepnesses(self):
         visited: dict[int, int] = {}
         visiting = set()
 
@@ -162,7 +170,37 @@ class Graph:
                 get_deepness(song_id)
             self._adjacency_list[song_id].deepness = visited[song_id]
 
-    def map_ancestors(self):
+    def get_nb_upvotes(self):
+        visited: dict[int, set[int]] = {}
+        visiting = set()
+
+        def get_descendants(node_id: int) -> set[int]:
+            if node_id in visited:
+                return visited[node_id]
+            if node_id in visiting:
+                return set()
+            if not self._adjacency_list[node_id]:
+                visited[node_id] = set()
+                return set()
+
+            visiting.add(node_id)
+
+            descendants = set()
+            for n in self._adjacency_list[node_id].worse_songs:
+                descendants.add(n)
+                new_descendants = get_descendants(n)
+                descendants.update(new_descendants)
+
+            visiting.remove(node_id)
+            visited[node_id] = descendants
+            return descendants
+
+        for song_id in self._adjacency_list.keys():
+            if song_id not in visited:
+                get_descendants(song_id)
+            self._adjacency_list[song_id].nb_upvotes = len(visited[song_id])
+
+    def get_nb_downvotes(self):
         visited: dict[int, set[int]] = {}
         visiting = set()
 
@@ -178,7 +216,7 @@ class Graph:
             visiting.add(node_id)
 
             ancestors = set()
-            for n in self._adjacency_list[node_id].worse_songs:
+            for n in self._adjacency_list[node_id].better_songs:
                 ancestors.add(n)
                 new_ancestors = get_ancestors(n)
                 ancestors.update(new_ancestors)
@@ -190,34 +228,4 @@ class Graph:
         for song_id in self._adjacency_list.keys():
             if song_id not in visited:
                 get_ancestors(song_id)
-            self._adjacency_list[song_id].nb_ancestors = len(visited[song_id])
-
-    def map_descendants(self):
-        visited: dict[int, set[int]] = {}
-        visiting = set()
-
-        def get_descendants(node_id: int) -> set[int]:
-            if node_id in visited:
-                return visited[node_id]
-            if node_id in visiting:
-                return set()
-            if not self._adjacency_list[node_id]:
-                visited[node_id] = set()
-                return set()
-
-            visiting.add(node_id)
-
-            ancestors = set()
-            for n in self._adjacency_list[node_id].better_songs:
-                ancestors.add(n)
-                new_ancestors = get_descendants(n)
-                ancestors.update(new_ancestors)
-
-            visiting.remove(node_id)
-            visited[node_id] = ancestors
-            return ancestors
-
-        for song_id in self._adjacency_list.keys():
-            if song_id not in visited:
-                get_descendants(song_id)
-            self._adjacency_list[song_id].nb_descendants = len(visited[song_id])
+            self._adjacency_list[song_id].nb_downvotes = len(visited[song_id])

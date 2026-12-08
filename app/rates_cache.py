@@ -29,9 +29,9 @@ class Cache:
 
 class SongRateCache(Cache):
     def _set_rate(self, new_rates: Graph):
-        new_rates.map_deepness()
-        new_rates.map_ancestors()
-        new_rates.map_descendants()
+        new_rates.get_deepnesses()
+        new_rates.get_nb_upvotes()
+        new_rates.get_nb_downvotes()
         scores = new_rates.sort_graph()
         self.rates = sort_dict_by_score(scores)
 
@@ -68,6 +68,8 @@ class RatesCache:
         self._old_song_rates.update_rates(self._song_rates.rates)
 
     def vote(self, better_song: str, worse_song: str) -> bool:
+        if better_song == worse_song:
+            return False
         better_id = self.db.insert_song(better_song)
         worse_id = self.db.insert_song(worse_song)
         if self.rates.create_edge(better_id, worse_id):
@@ -110,20 +112,42 @@ class RatesCache:
         return -1
 
     def delete_song(self, song_id: int) -> bool:
-        song_to_delete = self.rates[song_id]
-        if song_to_delete is None:
+        song = self.rates[song_id]
+        if song is None:
             return False
-
-        for i in song_to_delete.better_songs:
-            self.rates.remove_edge(song_id, i)
-            self.db.delete_vote(song_id, i)
-        for i in song_to_delete.worse_songs:
-            self.rates.remove_edge(song_id, i)
-            self.db.delete_vote(song_id, i)
         self.rates.remove_node(song_id)
         self.db.delete_song(song_id)
-
+        self.elo_ranking.delete_song(song.name)
         self.notify_change()
+        return True
+
+    def merge_songs(self, song_id: int, alias_id: int) -> bool:
+        if song_id == alias_id:
+            return False
+        song = self.rates[song_id]
+        alias = self.rates[alias_id]
+        if song is None or alias is None:
+            return False
+
+        for other_id in alias.better_songs:
+            if other_id == song_id or other_id in song.worse_songs:
+                continue
+            if self.rates.create_edge(other_id, song_id):
+                other_song = self.rates[other_id]
+                if other_song is not None:
+                    self.elo_ranking.update_elo(other_song.name, song.name)
+                    self.db.insert_vote(other_id, song_id, commit=False)
+
+        for other_id in alias.worse_songs:
+            if other_id == song_id or other_id in song.better_songs:
+                continue
+            if self.rates.create_edge(song_id, other_id):
+                other_song = self.rates[other_id]
+                if other_song is not None:
+                    self.elo_ranking.update_elo(song.name, other_song.name)
+                    self.db.insert_vote(song_id, other_id, commit=False)
+
+        self.delete_song(alias_id)
         return True
 
     def notify_change(self):

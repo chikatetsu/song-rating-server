@@ -64,8 +64,8 @@ def get_rates(song: str) -> SongInfoResponse:
     graph_rank = cache.get_graph_rank_of(song)
     elo_rank = cache.get_elo_rank_of(song)
     elo_score = cache.elo_ranking.scores[song]
-    nb_upvotes = cache.rates[song_id].nb_ancestors
-    nb_downvotes = cache.rates[song_id].nb_descendants
+    nb_upvotes = cache.rates[song_id].nb_upvotes
+    nb_downvotes = cache.rates[song_id].nb_downvotes
     certitude = get_certitude(nb_upvotes + nb_downvotes, len(cache.rates))
     res = SongInfoResponse(graph_rank=graph_rank, elo_rank=elo_rank, elo_score=elo_score, nb_upvotes=nb_upvotes, nb_downvotes=nb_downvotes, certitude=certitude)
     return res
@@ -143,3 +143,19 @@ def delete_song(song: str):
         raise HTTPException(status_code=404, detail=f"\"{song}\" doesn't exist")
     res = cache.delete_song(song_id)
     return res
+
+@app.post("/merge", dependencies=[Depends(verify_bearer_token)])
+def merge(data: MergeRequest):
+    global cache
+    if data.song == "" or data.alias == "":
+        raise HTTPException(status_code=422, detail="Some parameters are empty")
+    song_id = cache.db.get_id_by_song_name(data.song)
+    alias_id = cache.db.get_id_by_song_name(data.alias)
+    if not song_id:
+        raise HTTPException(status_code=404, detail=f"\"{data.song}\" doesn't exist")
+    if not alias_id:
+        raise HTTPException(status_code=404, detail=f"\"{data.alias}\" doesn't exist")
+    is_successful = cache.merge_songs(song_id, alias_id)
+    if not is_successful:
+        raise HTTPException(status_code=404, detail=f"\"{data.song}\" or \"{data.alias}\" were not found")
+    return Response(status_code=200)

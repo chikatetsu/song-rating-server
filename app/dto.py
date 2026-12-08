@@ -9,6 +9,10 @@ class StatusRequest(BaseModel):
     first_song: str
     second_song: str
 
+class MergeRequest(BaseModel):
+    song: str
+    alias: str
+
 class RateUpResponse(BaseModel):
     response: str
 

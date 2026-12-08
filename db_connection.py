@@ -6,8 +6,12 @@ from app.graph import Graph
 
 class DBConnection:
     def __init__(self):
-        self._connection = sqlite_connect("rank.sqlite" ,check_same_thread=False)
+        self._connection = sqlite_connect("rank.sqlite", check_same_thread=False)
+        self._connection.execute("PRAGMA foreign_keys = ON")
         self._cursor = self._connection.cursor()
+
+    def commit(self):
+        self._connection.commit()
 
     def load_db_from_json(self):
         with open("rates_graph.json", "r", encoding="utf-8") as f:
@@ -27,7 +31,8 @@ class DBConnection:
                     visited[song] = song_id
                 else:
                     song_id = visited[song]
-                self.insert_vote(node_id, song_id)
+                self.insert_vote(node_id, song_id, commit=False)
+        self.commit()
 
     def load_graph(self) -> Graph:
         self._cursor.execute("SELECT better_id, worse_id FROM vote")
@@ -62,24 +67,48 @@ class DBConnection:
             songs[int(row[0])] = row[1]
         return songs
 
-    def insert_vote(self, better_id: int, worse_id: int):
-        self._cursor.execute("INSERT OR IGNORE INTO vote (better_id, worse_id) VALUES (?, ?)", (better_id, worse_id))
-        self._connection.commit()
+    def insert_vote(self, better_id: int, worse_id: int, commit: bool = True) -> bool:
+        try:
+            self._cursor.execute("INSERT OR IGNORE INTO vote (better_id, worse_id) VALUES (?, ?)", (better_id, worse_id))
+            if commit:
+                self._connection.commit()
+            return True
+        except Exception as _:
+            self._connection.rollback()
+            return False
 
-    def insert_song(self, song: str) -> int:
-        self._cursor.execute("INSERT OR IGNORE INTO song (name) VALUES (?)", (song,))
-        self._connection.commit()
-        self._cursor.execute("SELECT id FROM song WHERE name = ?", (song,))
-        song_id = self._cursor.fetchone()[0]
-        return song_id
+    def insert_song(self, song: str) -> int | None:
+        try:
+            self._cursor.execute("INSERT OR IGNORE INTO song (name) VALUES (?)", (song,))
+            self._connection.commit()
+            self._cursor.execute("SELECT id FROM song WHERE name = ?", (song,))
+            song_id = self._cursor.fetchone()[0]
+            return song_id
+        except Exception as _:
+            self._connection.rollback()
+            return None
 
-    def delete_vote(self, first_song_id: int, second_song_id: int):
-        self._cursor.execute("DELETE FROM vote WHERE better_id = ? AND worse_id = ?", (first_song_id, second_song_id))
-        self._cursor.execute("DELETE FROM song WHERE better_id = ? AND worse_id = ?", (second_song_id, first_song_id))
+    def delete_vote(self, first_song_id: int, second_song_id: int, commit: bool = True) -> bool:
+        try:
+            self._cursor.execute("DELETE FROM vote WHERE better_id = ? AND worse_id = ?", (first_song_id, second_song_id))
+            self._cursor.execute("DELETE FROM vote WHERE better_id = ? AND worse_id = ?", (second_song_id, first_song_id))
+            if commit:
+                self._connection.commit()
+            return True
+        except Exception as _:
+            self._connection.rollback()
+            return False
 
-    def delete_song(self, song_id: int):
-        self._cursor.execute("DELETE FROM song WHERE id = ?", (song_id,))
-        self._connection.commit()
+    def delete_song(self, song_id: int, commit: bool = True) -> bool:
+        try:
+            self._cursor.execute("DELETE FROM song WHERE id = ?", (song_id,))
+            self._cursor.execute("DELETE FROM vote WHERE better_id = ? OR worse_id = ?", (song_id, song_id))
+            if commit:
+                self._connection.commit()
+            return True
+        except Exception as _:
+            self._connection.rollback()
+            return False
 
     def disconnect(self):
         self._cursor.close()

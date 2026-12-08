@@ -18,6 +18,13 @@ class EloRanking:
         self.scores[winner_name], self.scores[loser_name] = winner_score, loser_score
         self._save_scores()
 
+    def delete_song(self, song_name: str) -> bool:
+        song = self.scores.pop(song_name, None)
+        if song is None:
+            return False
+        self._save_scores()
+        return True
+
     @staticmethod
     def _load_scores() -> dict[str, float]:
         with open("elo_scores.json", "r") as f:
