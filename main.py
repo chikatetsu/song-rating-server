@@ -92,6 +92,14 @@ def status(data: StatusRequest) -> StatusBetweenSongsResponse:
     res = get_status_between_songs(cache.rates, first_song_id, second_song_id)
     return res
 
+@app.get("/is_song_exist/{song}", dependencies=[Depends(verify_bearer_token)])
+def is_song_exist(song: str):
+    global cache
+    song_id = cache.db.get_id_by_song_name(song)
+    if not song_id:
+        raise HTTPException(status_code=404, detail=f"\"{song}\" doesn't exist")
+    return Response(status_code=200)
+
 @app.get("/elo", dependencies=[Depends(verify_bearer_token)])
 def get_elo() -> RankResponse:
     global cache
