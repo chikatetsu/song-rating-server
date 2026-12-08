@@ -96,8 +96,8 @@ def status(data: StatusRequest) -> StatusBetweenSongsResponse:
 def is_song_exist(song: str):
     global cache
     song_id = cache.db.get_id_by_song_name(song)
-    if not song_id:
-        raise HTTPException(status_code=404, detail=f"\"{song}\" doesn't exist")
+    if not song_id or not cache.rates.is_node_exist(song_id):
+        raise HTTPException(status_code=404, detail=f"No song with the name \"{song}\" were found")
     return Response(status_code=200)
 
 @app.get("/elo", dependencies=[Depends(verify_bearer_token)])
