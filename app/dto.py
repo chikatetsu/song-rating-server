@@ -18,7 +18,7 @@ class MergeRequest(BaseModel):
 
 class NextSongRequest(BaseModel):
     current_song: str
-    last_song: str
+    last_song: str | None
 
 class RateUpResponse(BaseModel):
     response: str
