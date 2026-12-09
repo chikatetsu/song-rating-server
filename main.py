@@ -4,7 +4,7 @@ from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from dotenv import load_dotenv
 from os import getenv
 
-from app.dto import RateRequest, MergeRequest, StatusRequest, RateUpResponse, RankResponse, SongInfoResponse, StatusBetweenSongsResponse
+from app.dto import SongRequest, RateRequest, MergeRequest, NextSongRequest, StatusRequest, RateUpResponse, RankResponse, SongInfoResponse, StatusBetweenSongsResponse
 from app.rates_cache import RatesCache
 from app.service import get_certitude, get_status_between_songs, get_next_song
 
@@ -55,15 +55,15 @@ def rate_up(data: RateRequest) -> RateUpResponse:
     res = RateUpResponse(response=f"{data.better_song} > {data.worse_song}")
     return res
 
-@app.get("/rate/{song}", dependencies=[Depends(verify_bearer_token)])
-def get_rates(song: str) -> SongInfoResponse:
+@app.get("/song", dependencies=[Depends(verify_bearer_token)])
+def get_song_infos(data: SongRequest) -> SongInfoResponse:
     global cache
-    song_id = cache.db.get_id_by_song_name(song)
+    song_id = cache.db.get_id_by_song_name(data.song)
     if not song_id or not cache.rates.is_node_exist(song_id):
-        raise HTTPException(status_code=404, detail=f"No song with the name \"{song}\" were found")
-    graph_rank = cache.get_graph_rank_of(song)
-    elo_rank = cache.get_elo_rank_of(song)
-    elo_score = cache.elo_ranking.scores[song]
+        raise HTTPException(status_code=404, detail=f"No song with the name \"{data.song}\" were found")
+    graph_rank = cache.get_graph_rank_of(data.song)
+    elo_rank = cache.get_elo_rank_of(data.song)
+    elo_score = cache.elo_ranking.scores[data.song]
     nb_upvotes = cache.rates[song_id].nb_upvotes
     nb_downvotes = cache.rates[song_id].nb_downvotes
     certitude = get_certitude(nb_upvotes + nb_downvotes, len(cache.rates))
@@ -92,12 +92,12 @@ def status(data: StatusRequest) -> StatusBetweenSongsResponse:
     res = get_status_between_songs(cache.rates, first_song_id, second_song_id)
     return res
 
-@app.get("/is_song_exist/{song}", dependencies=[Depends(verify_bearer_token)])
-def is_song_exist(song: str):
+@app.get("/is_song_exist", dependencies=[Depends(verify_bearer_token)])
+def is_song_exist(data: SongRequest):
     global cache
-    song_id = cache.db.get_id_by_song_name(song)
+    song_id = cache.db.get_id_by_song_name(data.song)
     if not song_id or not cache.rates.is_node_exist(song_id):
-        raise HTTPException(status_code=404, detail=f"No song with the name \"{song}\" were found")
+        raise HTTPException(status_code=404, detail=f"No song with the name \"{data.song}\" were found")
     return Response(status_code=200)
 
 @app.get("/elo", dependencies=[Depends(verify_bearer_token)])
@@ -114,41 +114,28 @@ def get_artist_rate() -> RankResponse:
     res = RankResponse(ranks=scores)
     return res
 
-@app.get("/next_song/{current_song}/last_song/{last_song}", response_model=None, dependencies=[Depends(verify_bearer_token)])
-def next_song_with_last(current_song: str, last_song: str) -> str | Response:
+@app.get("/next_song", response_model=None, dependencies=[Depends(verify_bearer_token)])
+def next_song_with_last(data: NextSongRequest) -> str | Response:
     global cache
-    current_song_id = cache.db.get_id_by_song_name(current_song)
-    last_song_id = cache.db.get_id_by_song_name(last_song)
+    current_song_id = cache.db.get_id_by_song_name(data.current_song)
     if not current_song_id:
-        raise HTTPException(status_code=404, detail=f"\"{current_song}\" doesn't exist")
-    if not last_song_id:
-        raise HTTPException(status_code=404, detail=f"\"{last_song}\" doesn't exist")
+        raise HTTPException(status_code=404, detail=f"\"{data.current_song}\" doesn't exist")
+    last_song_id = -1
+    if data.last_song:
+        last_song_id = cache.db.get_id_by_song_name(data.last_song)
+        if not last_song_id:
+            raise HTTPException(status_code=404, detail=f"\"{data.last_song}\" doesn't exist")
     res = get_next_song(cache.rates, current_song_id, last_song_id)
     if res is None:
         return Response(status_code=204)
     return res
 
-@app.get("/next_song/{current_song}", response_model=None, dependencies=[Depends(verify_bearer_token)])
-def next_song(current_song: str) -> str | Response:
+@app.delete("/song", dependencies=[Depends(verify_bearer_token)])
+def delete_song(data: SongRequest):
     global cache
-    song_id = cache.db.get_id_by_song_name(current_song)
+    song_id = cache.db.get_id_by_song_name(data.song)
     if not song_id:
-        raise HTTPException(status_code=404, detail=f"\"{current_song}\" doesn't exist")
-    res = get_next_song(cache.rates, song_id)
-    if res is None:
-        return Response(status_code=204)
-    return res
-
-@app.delete("/song/", dependencies=[Depends(verify_bearer_token)])
-def delete_empty_song():
-    return delete_song("")
-
-@app.delete("/song/{song}", dependencies=[Depends(verify_bearer_token)])
-def delete_song(song: str):
-    global cache
-    song_id = cache.db.get_id_by_song_name(song)
-    if not song_id:
-        raise HTTPException(status_code=404, detail=f"\"{song}\" doesn't exist")
+        raise HTTPException(status_code=404, detail=f"\"{data.song}\" doesn't exist")
     res = cache.delete_song(song_id)
     return res
 

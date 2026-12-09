@@ -1,6 +1,9 @@
 from pydantic import BaseModel
 
 
+class SongRequest(BaseModel):
+    song: str
+
 class RateRequest(BaseModel):
     better_song: str
     worse_song: str
@@ -12,6 +15,10 @@ class StatusRequest(BaseModel):
 class MergeRequest(BaseModel):
     song: str
     alias: str
+
+class NextSongRequest(BaseModel):
+    current_song: str
+    last_song: str
 
 class RateUpResponse(BaseModel):
     response: str
