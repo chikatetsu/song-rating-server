@@ -137,21 +137,13 @@ class Graph:
         return 0
 
     def sort_graph(self) -> dict[str, float]:
-        if not self._adjacency_list: # if empty
-            return {}
         rates: dict[str, float] = {}
-        votes: dict[int, int] = {}
+        max_downvotes = max((song.nb_downvotes for song in self._adjacency_list.values()), default=0)
 
-        max_downvotes = 0
-        for song_id, song in self._adjacency_list.items():
-            votes[song_id] = song.nb_downvotes
-            max_downvotes = max(song.nb_downvotes, max_downvotes)
-
-        for song_index, nb_downvote in votes.items():
-            score = self._adjacency_list[song_index].nb_upvotes
-            score -= (nb_downvote / max_downvotes)
-            rates[self.get_name(song_index)] = score
-
+        for song in self._adjacency_list.values():
+            score = song.nb_upvotes
+            score -= (song.nb_downvotes / max_downvotes)
+            rates[song.name] = score
         return rates
 
     def get_deepnesses(self):
