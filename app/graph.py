@@ -152,7 +152,7 @@ class Graph:
             max_downvotes = max(current_downvotes, max_downvotes)
 
         for song_index, nb_vote in votes.items():
-            score = self._adjacency_list[song_index].deepness
+            score = self._adjacency_list[song_index].nb_upvotes
             if max_upvotes > 0:
                 score += (nb_vote[0] / max_upvotes)
             if max_downvotes > 0:
