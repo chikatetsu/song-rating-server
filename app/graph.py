@@ -140,23 +140,16 @@ class Graph:
         if not self._adjacency_list: # if empty
             return {}
         rates: dict[str, float] = {}
-        votes: dict[int, tuple[int, int]] = {}
+        votes: dict[int, int] = {}
 
-        max_upvotes = 0
         max_downvotes = 0
         for song_id, song in self._adjacency_list.items():
-            current_upvotes = song.nb_upvotes
-            current_downvotes = song.nb_downvotes
-            votes[song_id] = (current_upvotes, current_downvotes)
-            max_upvotes = max(current_upvotes, max_upvotes)
-            max_downvotes = max(current_downvotes, max_downvotes)
+            votes[song_id] = song.nb_downvotes
+            max_downvotes = max(song.nb_downvotes, max_downvotes)
 
-        for song_index, nb_vote in votes.items():
+        for song_index, nb_downvote in votes.items():
             score = self._adjacency_list[song_index].nb_upvotes
-            if max_upvotes > 0:
-                score += (nb_vote[0] / max_upvotes)
-            if max_downvotes > 0:
-                score -= (nb_vote[1] / max_downvotes)
+            score -= (nb_downvote / max_downvotes)
             rates[self.get_name(song_index)] = score
 
         return rates
