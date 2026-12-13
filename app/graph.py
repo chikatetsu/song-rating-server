@@ -7,10 +7,45 @@ class MusicNode:
         self.nb_upvotes: int = 0
         self.nb_downvotes: int = 0
 
+    def get_low(self) -> int:
+        res = self.nb_downvotes
+        return res
+
+    def get_high(self, graph_len: int) -> int:
+        res = graph_len - 1 - self.nb_upvotes
+        return res
+
+    def mean(self, graph_len: int) -> float:
+        lo = self.get_low()
+        hi = self.get_high(graph_len)
+        res = (lo + hi) / 2
+        return res
+
+    def variance(self, graph_len: int) -> float:
+        lo = self.get_low()
+        hi = self.get_high(graph_len)
+        res = pow(hi - lo + 1, 2) / 12
+        return res
+
 
 class Graph:
     def __init__(self):
         self._adjacency_list: dict[int, MusicNode] = {}
+
+    def __len__(self):
+        return len(self._adjacency_list)
+
+    def __getitem__(self, item: int) -> MusicNode | None:
+        return self._adjacency_list.get(item, None)
+
+    def keys(self):
+        return self._adjacency_list.keys()
+
+    def values(self):
+        return self._adjacency_list.values()
+
+    def items(self):
+        return self._adjacency_list.items()
 
     def create_edge(self, better_song: int, worse_song: int) -> bool:
         is_vote_done = False
@@ -53,21 +88,6 @@ class Graph:
         for other_id in node.worse_songs:
             if other_id in self._adjacency_list:
                 self._adjacency_list[other_id].better_songs.discard(song_id)
-
-    def __len__(self):
-        return len(self._adjacency_list)
-
-    def __getitem__(self, item: int) -> MusicNode | None:
-        return self._adjacency_list.get(item, None)
-
-    def keys(self):
-        return self._adjacency_list.keys()
-
-    def values(self):
-        return self._adjacency_list.values()
-
-    def items(self):
-        return self._adjacency_list.items()
 
     def is_node_exist(self, node: int) -> bool:
         res = node in self._adjacency_list
