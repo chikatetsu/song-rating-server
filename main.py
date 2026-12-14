@@ -92,7 +92,7 @@ def status(data: StatusRequest) -> StatusBetweenSongsResponse:
     res = get_status_between_songs(cache.rates, first_song_id, second_song_id)
     return res
 
-@app.get("/is_song_exist", dependencies=[Depends(verify_bearer_token)])
+@app.post("/is_song_exist", dependencies=[Depends(verify_bearer_token)])
 def is_song_exist(data: SongRequest):
     global cache
     song_id = cache.db.get_id_by_song_name(data.song)
@@ -114,8 +114,8 @@ def get_artist_rate() -> RankResponse:
     res = RankResponse(ranks=scores)
     return res
 
-@app.get("/next_song", response_model=None, dependencies=[Depends(verify_bearer_token)])
-def next_song_with_last(data: NextSongRequest) -> str | Response:
+@app.post("/next_song", response_model=None, dependencies=[Depends(verify_bearer_token)])
+def next_song(data: NextSongRequest) -> str | Response:
     global cache
     current_song_id = cache.db.get_id_by_song_name(data.current_song)
     if not current_song_id:
