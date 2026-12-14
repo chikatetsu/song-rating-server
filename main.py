@@ -55,7 +55,7 @@ def rate_up(data: RateRequest) -> RateUpResponse:
     res = RateUpResponse(response=f"{data.better_song} > {data.worse_song}")
     return res
 
-@app.get("/song", dependencies=[Depends(verify_bearer_token)])
+@app.post("/song_info", dependencies=[Depends(verify_bearer_token)])
 def get_song_infos(data: SongRequest) -> SongInfoResponse:
     global cache
     song_id = cache.db.get_id_by_song_name(data.song)
