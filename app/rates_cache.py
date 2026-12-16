@@ -108,7 +108,7 @@ class RatesCache:
         self._elo_rates.update_rates(self.elo_ranking.scores)
         for i in range(len(self.rates)):
             if self._elo_rates[i].name == song_name:
-                return i
+                return i + 1
         return -1
 
     def delete_song(self, song_id: int) -> bool:

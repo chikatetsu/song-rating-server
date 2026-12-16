@@ -4,7 +4,7 @@ from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from dotenv import load_dotenv
 from os import getenv
 
-from app.dto import SongRequest, RateRequest, MergeRequest, NextSongRequest, StatusRequest, RateUpResponse, RankResponse, SongInfoResponse, StatusBetweenSongsResponse
+from app.dto import SongRequest, RateRequest, MergeRequest, StatusRequest, RateUpResponse, RankResponse, SongInfoResponse, StatusBetweenSongsResponse
 from app.rates_cache import RatesCache
 from app.service import get_certitude, get_status_between_songs, get_next_song
 
@@ -115,17 +115,12 @@ def get_artist_rate() -> RankResponse:
     return res
 
 @app.post("/next_song", response_model=None, dependencies=[Depends(verify_bearer_token)])
-def next_song(data: NextSongRequest) -> str | Response:
+def next_song(data: SongRequest) -> list[str] | Response:
     global cache
-    current_song_id = cache.db.get_id_by_song_name(data.current_song)
+    current_song_id = cache.db.get_id_by_song_name(data.song)
     if not current_song_id:
-        raise HTTPException(status_code=404, detail=f"\"{data.current_song}\" doesn't exist")
-    last_song_id = -1
-    if data.last_song:
-        last_song_id = cache.db.get_id_by_song_name(data.last_song)
-        if not last_song_id:
-            raise HTTPException(status_code=404, detail=f"\"{data.last_song}\" doesn't exist")
-    res = get_next_song(cache.rates, current_song_id, last_song_id)
+        raise HTTPException(status_code=404, detail=f"\"{data.song}\" doesn't exist")
+    res = get_next_song(cache.rates, current_song_id)
     if res is None:
         return Response(status_code=204)
     return res

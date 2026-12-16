@@ -16,10 +16,6 @@ class MergeRequest(BaseModel):
     song: str
     alias: str
 
-class NextSongRequest(BaseModel):
-    current_song: str
-    last_song: str | None = None
-
 class RateUpResponse(BaseModel):
     response: str
 

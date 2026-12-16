@@ -61,48 +61,47 @@ def get_status_between_songs(graph: Graph, first_song_id: int, second_song_id: i
         response = StatusBetweenSongsResponse(message=f"{first_song.name} et {second_song.name} n'ont jamais été comparé", is_compared=False)
     return response
 
-def get_next_song(graph: Graph, song_id: int, ignore_song_id: int = -1) -> str | None:
+def get_next_song(graph: Graph, song_id: int) -> list[str] | None:
     current_song = graph[song_id]
     if current_song is None:
         return None
-    next_songs = set()
+    next_song_ids = set()
 
     # search for a better next song
     for i in current_song.better_songs:
         for j in graph[i].worse_songs:
             if j == song_id:
                 continue
-            if j == ignore_song_id:
+            if j in next_song_ids:
                 continue
-            if graph.is_better(song_id, j):
+            is_better = graph.is_better(song_id, j)
+            is_worse = graph.is_worse(song_id, j)
+            if is_better ^ is_worse:  # xor
                 continue
-            if graph.is_worse(song_id, j):
-                continue
-            next_songs.add(j)
+            next_song_ids.add(j)
 
     # search for a worse next song
     for i in current_song.worse_songs:
         for j in graph[i].better_songs:
             if j == song_id:
                 continue
-            if j == ignore_song_id:
+            if j in next_song_ids:
                 continue
             is_better = graph.is_better(song_id, j)
             is_worse = graph.is_worse(song_id, j)
             if is_better ^ is_worse: # xor
                 continue
-            next_songs.add(j)
+            next_song_ids.add(j)
 
-    if len(next_songs) == 0:
+    if len(next_song_ids) == 0:
         return None
-    if len(next_songs) == 1:
-        return next_songs.pop()
+    if len(next_song_ids) == 1:
+        return [graph[next_song_ids.pop()].name]
     graph_len = len(graph)
     current_mean = current_song.mean(graph_len)
     current_variance = current_song.variance(graph_len)
-    best_ids: list[int] = []
-    best_score = -1.0
-    for other_song_id in next_songs:
+    next_songs_score = dict()
+    for other_song_id in next_song_ids:
         other_song = graph[other_song_id]
         if other_song is None:
             continue
@@ -111,11 +110,7 @@ def get_next_song(graph: Graph, song_id: int, ignore_song_id: int = -1) -> str |
         z = (other_mean - current_mean) / sqrt(current_variance + other_variance + 1e-9)
         p_better = 0.5 * (1 + erf(z / sqrt(2)))
         score = p_better * (1 - p_better)  # max when 50/50
-        if score > best_score + 1e-9:
-            best_ids, best_score = [other_song_id], score
-        elif abs(score - best_score) <= 1e-9:
-            best_ids.append(other_song_id)
+        next_songs_score[other_song.name] = score
 
-    if not best_ids:
-        return None
-    return graph[choice(best_ids)].name
+    sorted_songs = sorted(next_songs_score, key=next_songs_score.get, reverse=True)
+    return sorted_songs
