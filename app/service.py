@@ -1,4 +1,3 @@
-from random import choice
 from math import erf, sqrt
 from re import split as re_split
 
@@ -37,12 +36,6 @@ def to_rank_only(ranks: list[RankObject]) -> dict[str, int]:
     for i in range(len(ranks)):
         rank_dict[ranks[i].name] = i + 1
     return rank_dict
-
-def get_certitude(nb_votes: int, nb_songs: int) -> float:
-    portion = nb_votes / nb_songs
-    cert = 1 - (1 - portion) ** 7
-    percentage = round(cert * 100, 2)
-    return percentage
 
 def get_status_between_songs(graph: Graph, first_song_id: int, second_song_id: int) -> StatusBetweenSongsResponse:
     first_song = graph[first_song_id]

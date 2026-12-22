@@ -6,7 +6,7 @@ from os import getenv
 
 from app.dto import SongRequest, RateRequest, MergeRequest, StatusRequest, RateUpResponse, RankResponse, SongInfoResponse, StatusBetweenSongsResponse
 from app.rates_cache import RatesCache
-from app.service import get_certitude, get_status_between_songs, get_next_song
+from app.service import get_status_between_songs, get_next_song
 
 
 load_dotenv()
@@ -64,9 +64,10 @@ def get_song_infos(data: SongRequest) -> SongInfoResponse:
     graph_rank = cache.get_graph_rank_of(data.song)
     elo_rank = cache.get_elo_rank_of(data.song)
     elo_score = cache.elo_ranking.scores[data.song]
-    nb_upvotes = cache.rates[song_id].nb_upvotes
-    nb_downvotes = cache.rates[song_id].nb_downvotes
-    certitude = get_certitude(nb_upvotes + nb_downvotes, len(cache.rates))
+    song = cache.rates[song_id]
+    nb_upvotes = song.nb_upvotes
+    nb_downvotes = song.nb_downvotes
+    certitude = song.get_certitude(len(cache.rates))
     res = SongInfoResponse(graph_rank=graph_rank, elo_rank=elo_rank, elo_score=elo_score, nb_upvotes=nb_upvotes, nb_downvotes=nb_downvotes, certitude=certitude)
     return res
 

@@ -27,6 +27,12 @@ class MusicNode:
         res = pow(hi - lo + 1, 2) / 12
         return res
 
+    def get_certitude(self, graph_len: int) -> float:
+        portion = (self.nb_upvotes + self.nb_downvotes) / graph_len
+        cert = 1 - (1 - portion) ** 7
+        percentage = round(cert * 100, 2)
+        return percentage
+
 
 class Graph:
     def __init__(self):
